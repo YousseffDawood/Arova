@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Home - My App{% endblock %}
+
+{% block content %}
+<h2>Welcome to My Colorful App!</h2>
+<p>Explore users, posts, and more in a fun, colorful interface.</p>
+
+{% if user.is_authenticated %}
+  {% if user.is_admin %}
+    <a href="{% url 'dashboard' %}" class="btn">Go to Dashboard</a>
+  {% endif %}
+  <a href="{% url 'logout' %}" class="btn">Logout</a>
+{% else %}
+  <a href="{% url 'login' %}" class="btn">Login</a>
+  <a href="{% url 'signup' %}" class="btn">Sign Up</a>
+{% endif %}
+
+{% endblock %}
