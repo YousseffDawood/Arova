@@ -1,19 +1,211 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}Home - My App{% endblock %}
+{% block title %}Home{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* Action buttons */
+  .actions {
+    margin-bottom: 30px;
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+
+  /* Welcome section */
+  .welcome {
+    margin-bottom: 40px;
+    text-align: center;
+  }
+
+  /* Posts layout */
+  .posts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 25px;
+  }
+
+  /* Post card styling */
+  .post-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    text-align: left;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+
+  .post-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 25px rgba(0,0,0,0.15);
+  }
+
+  .post-header {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    color: #4CAF50;
+    margin-bottom: 10px;
+  }
+
+  .post-card h4 {
+    margin: 10px 0;
+    color: #333;
+  }
+
+  .post-card p {
+    color: #555;
+  }
+
+  .post-footer {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    margin-top: 15px;
+    font-size: 14px;
+    color: #777;
+    gap: 10px;
+  }
+
+  .comment-btn {
+    text-decoration: none;
+    color: #ee0979;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  /* Hide comments and form initially */
+  .comments,
+  .comment-form {
+    display: none;
+    margin-top: 10px;
+  }
+
+  .comments.active,
+  .comment-form.active {
+    display: block;
+  }
+
+  /* Comment styling */
+  .comments p {
+    background: #f7f7f7;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+
+  .no-comments {
+    color: #aaa;
+    font-style: italic;
+  }
+
+  /* Comment form */
+  .comment-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .comment-form input {
+    flex: 1;
+    padding: 8px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+  }
+
+  .comment-form button {
+    background: #4CAF50;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+</style>
+{% endblock %}
 
 {% block content %}
-<h2>Welcome to My Colorful App!</h2>
-<p>Explore users, posts, and more in a fun, colorful interface.</p>
 
-{% if user.is_authenticated %}
-  {% if user.is_admin %}
-    <a href="{% url 'dashboard' %}" class="btn">Go to Dashboard</a>
+<!-- Action buttons -->
+<div class="actions">
+  {% if user.is_authenticated and user.can_post %}
+    <a href="{% url 'create_post' %}" class="btn">➕ Create Post</a>
   {% endif %}
-  <a href="{% url 'logout' %}" class="btn">Logout</a>
-{% else %}
-  <a href="{% url 'login' %}" class="btn">Login</a>
-  <a href="{% url 'signup' %}" class="btn">Sign Up</a>
-{% endif %}
+
+  {% if user.is_authenticated and user.is_admin %}
+    <a href="{% url 'dashboard' %}" class="btn">Dashboard</a>
+  {% endif %}
+
+  {% if user.is_authenticated %}
+    <a href="{% url 'logout' %}" class="btn">Logout</a>
+  {% else %}
+    <a href="{% url 'login' %}" class="btn">Login</a>
+    <a href="{% url 'signup' %}" class="btn">Sign Up</a>
+  {% endif %}
+</div>
+
+<!-- Welcome -->
+<div class="welcome">
+  <h2>Welcome to My Colorful App!</h2>
+  <p>Explore users, posts, and more in a fun, colorful interface.</p>
+</div>
+
+<h3>Latest Posts</h3>
+
+<div class="posts">
+  {% for post in posts %}
+    <div class="post-card">
+
+      <div class="post-header">
+        <span>{{ post.poster.username }}</span>
+        <small>{{ post.created_at|date:"M d, Y" }}</small>
+      </div>
+
+      <h4>{{ post.title }}</h4>
+      <p>{{ post.content }}</p>
+
+      <div class="post-footer">
+        <span class="comment-btn" data-post-id="{{ post.id }}">💬 Comment</span>
+      </div>
+
+      <!-- Comments container -->
+      <div class="comments" id="comments-{{ post.id }}">
+        {% for comment in post.comments.all %}
+          <p><strong>{{ comment.commenter.username }}:</strong> {{ comment.content }}</p>
+        {% empty %}
+          <p class="no-comments">No comments yet.</p>
+        {% endfor %}
+      </div>
+
+      <!-- Comment form -->
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url 'add_comment' post.id %}" class="comment-form" id="comment-form-{{ post.id }}">
+        {% csrf_token %}
+        <input type="text" name="content" placeholder="Write a comment">
+        <button type="submit">Post</button>
+      </form>
+      {% endif %}
+
+    </div>
+  {% endfor %}
+</div>
+
+<!-- JS for toggling comments -->
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const buttons = document.querySelectorAll(".comment-btn");
+    buttons.forEach(btn => {
+      btn.addEventListener("click", function() {
+        const postId = this.getAttribute("data-post-id");
+        const comments = document.getElementById(`comments-${postId}`);
+        const form = document.getElementById(`comment-form-${postId}`);
+        if (comments) comments.classList.toggle("active");
+        if (form) form.classList.toggle("active");
+      });
+    });
+  });
+</script>
 
 {% endblock %}
